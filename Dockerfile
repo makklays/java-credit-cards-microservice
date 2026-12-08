@@ -1,31 +1,27 @@
+# ===== Stage 1: build =====
+FROM maven:3.9.6-eclipse-temurin-17 AS build
 
-# Базовый образ с JDK
-FROM eclipse-temurin:17-jre-alpine
-
-# Добавим информацию о владельце
-LABEL maintainer="Alexander Kuziv <makklays@gmail.com>"
-
-# Создаём рабочую директорию
 WORKDIR /app
 
-# Копируем jar-файл
-COPY target/java-credit-cards-microservice-1.0-SNAPSHOT.jar app.jar
+COPY pom.xml .
+RUN mvn -B dependency:go-offline
 
-# Открываем порт, на котором работает сервис
-EXPOSE 8080
+COPY src ./src
+RUN mvn -B clean package -DskipTests
 
-# Запуск приложения
-ENTRYPOINT ["java",
-  "-XX:+UseContainerSupport",
-  "-XX:MaxRAMPercentage=75",
-  "-jar",
-  "app.jar"
-]
 
-# Комментарии:
-# 1. Используется образ Eclipse Temurin с JDK 17 на базе Alpine Linux для минимального размера.
-# 2. Рабочая директория устанавливается в /app.
-# 3. Копируется скомпилированный jar-файл из локальной директории target в контейнер.
-# 4. Открывается порт 8080 для доступа к микросервису.
-# 5. Устанавливается команда запуска приложения при старте контейнера.
+# ===== Stage 2: runtime =====
+FROM eclipse-temurin:17-jre-alpine
+
+LABEL maintainer="Alexander Kuziv <makklays@gmail.com>"
+
+WORKDIR /app
+
+RUN addgroup -S spring && adduser -S spring -G spring
+COPY --from=build --chown=spring:spring /app/target/*.jar app.jar
+USER spring:spring
+
+EXPOSE 8093
+
+ENTRYPOINT ["java", "-jar", "app.jar"]
 
