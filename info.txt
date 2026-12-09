@@ -1,7 +1,15 @@
 
 Для запуска этого микросервиса используем команду:
 # docker run --env-file .env -p 8081:8081 credit-card-service
+-----------------
 
+eval $(minikube docker-env)
+docker build -t makklays/credit-card-service:latest .
+kubectl apply -f k8s/
+kubectl delete pods -l app=credit-card-service
+kubectl get pods -l app=credit-card-service
+
+-----------------
 Отдельно поднимается докер контейнер с PostgreSQL базой данных.
 Запускается Docker container c PostgreSQL 12 (localhost:5432)
 Создается база данных ms_credit_cards с пользователем admin (пароль: admin)

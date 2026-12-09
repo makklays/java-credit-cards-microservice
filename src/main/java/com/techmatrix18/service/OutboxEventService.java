@@ -2,6 +2,7 @@ package com.techmatrix18.service;
 
 import com.techmatrix18.model.OutboxEvent;
 import com.techmatrix18.repository.OutboxEventRepository;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.kafka.core.reactive.ReactiveKafkaProducerTemplate;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
@@ -18,7 +19,9 @@ import java.time.LocalDateTime;
  * @since 03.06.2026
  * @version 0.0.2
  */
+
 @Service
+@ConditionalOnProperty(name = "kafka.enabled", havingValue = "true")
 public class OutboxEventService {
 
     private final OutboxEventRepository outboxRepo;

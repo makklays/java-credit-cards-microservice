@@ -1,0 +1,73 @@
+
+apiVersion: apps/v1
+
+kind: Deployment
+
+metadata:
+  name: credit-card-service
+  labels:
+    app: credit-card-service
+
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: credit-card-service
+  template:
+    metadata:
+      labels:
+        app: credit-card-service
+    spec:
+      containers:
+        - name: credit-card-service
+          image: makklays/credit-card-service:latest
+          imagePullPolicy: Never
+          ports:
+            - containerPort: 8093
+          env:
+            - name: JAVA_TOOL_OPTIONS
+              value: "-Xmx450m -Xms128m"
+            - name: SPRING_PROFILES_ACTIVE
+              value: "k8s"
+            - name: DB_HOST
+              value: "host.minikube.internal"
+            - name: DB_PORT
+              value: "5432"
+            - name: DB_NAME
+              value: "ms_credit_cards"
+            - name: DB_USERNAME
+              valueFrom:
+                secretKeyRef:
+                  name: credit-card-secret
+                  key: DB_USERNAME
+            - name: DB_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: credit-card-secret
+                  key: DB_PASSWORD
+            - name: KAFKA_BOOTSTRAP_SERVERS
+              value: "kafka-service:9092"
+            - name: TELEGRAM_BOT_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: telegram-secret
+                  key: TELEGRAM_BOT_TOKEN
+          resources:
+            requests:
+              memory: "384Mi"
+              cpu: "200m"
+            limits:
+              memory: "768Mi"
+              cpu: "500m"
+          startupProbe:
+            httpGet:
+              path: /actuator/health
+              port: 8093
+            failureThreshold: 30
+            periodSeconds: 5
+          readinessProbe:
+            httpGet:
+              path: /actuator/health
+              port: 8093
+            initialDelaySeconds: 10
+            periodSeconds: 10

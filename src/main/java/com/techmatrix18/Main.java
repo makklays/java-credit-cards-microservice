@@ -13,17 +13,12 @@ import org.springframework.scheduling.annotation.EnableScheduling;
  * @version 0.0.1
  * @since 25.12.2025
  */
+
 @SpringBootApplication
 @EnableScheduling
 public class Main {
     public static void main(String[] args) {
-        System.out.println("Hello world!");
-
-        // Init and start the Telegram bot
-        MyTelegramBot telegramBot = new MyTelegramBot();
-        telegramBot.start();
-        System.out.println("Бот успешно инициализирован и слушает сообщения.");
-
+        System.out.println("Hello world from 'Credit Card' microservice!");
         SpringApplication.run(Main.class, args);
     }
 }

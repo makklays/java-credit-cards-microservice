@@ -5,6 +5,7 @@ import com.techmatrix18.model.CardTransaction;
 import com.techmatrix18.model.CardTransactionCqrsRead;
 import com.techmatrix18.repository.CardTransactionCqrsReadRepository;
 import org.apache.kafka.clients.consumer.ConsumerRecord;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.boot.context.event.ApplicationReadyEvent;
 import org.springframework.context.event.EventListener;
 import org.springframework.kafka.core.reactive.ReactiveKafkaConsumerTemplate;
@@ -21,6 +22,7 @@ import reactor.core.scheduler.Schedulers;
  * @version 0.0.1
  */
 @Component
+@ConditionalOnProperty(name = "kafka.enabled", havingValue = "true")
 public class CardTransactionEventConsumer {
 
     private final ReactiveKafkaConsumerTemplate<String, String> kafkaConsumerTemplate;

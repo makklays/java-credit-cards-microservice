@@ -13,6 +13,9 @@ spring:
     name: credit-card-service
   profiles:
     active: ${SPRING_PROFILES_ACTIVE:dev}
+  autoconfigure:
+    exclude:
+      - org.springframework.boot.autoconfigure.amqp.RabbitAutoConfiguration
 
   r2dbc:
     url: r2dbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5432}/${DB_NAME:ms_credit_cards}
@@ -27,6 +30,12 @@ spring:
     locations: classpath:db/migration
     baseline-on-migrate: true
 
+  kafka:
+    enabled: ${KAFKA_ENABLED:true}
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
+    topic:
+      card-transactions: card-transactions-topic
+
 #eureka:
 #  client:
 #    service-url:
@@ -39,6 +48,13 @@ management:
     web:
       exposure:
         include: "*"
+  health:
+    rabbit:
+      enabled: false
+
+telegram:
+  bot:
+    token: ${TELEGRAM_BOT_TOKEN}
 
 server:
   port: ${SERVER_PORT:8093}

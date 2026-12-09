@@ -13,16 +13,13 @@ import org.springframework.stereotype.Service;
  * @version 0.0.1
  * @since 25.12.2025
  */
+
 @Service
 public class TelegramService {
     private final TelegramBot bot;
 
-    public TelegramService() {
-        this.bot = new TelegramBot("8588196509:AAF2phFKo4tf8ZJziZtsgSo3d8qzJD6S8WU");
-    }
-
-    public TelegramBot getBot() {
-        return bot;
+    public TelegramService(TelegramBot bot) {
+        this.bot = bot;
     }
 
     public void sendMessage(Long chatId, String text) {

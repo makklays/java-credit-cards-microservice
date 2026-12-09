@@ -4,6 +4,8 @@ import com.pengrad.telegrambot.TelegramBot;
 import com.pengrad.telegrambot.request.SendMessage;
 import com.pengrad.telegrambot.UpdatesListener;
 import com.pengrad.telegrambot.model.Update;
+import jakarta.annotation.PostConstruct;
+import jakarta.annotation.PreDestroy;
 
 /**
  * Simple Telegram bot example that sends a message.
@@ -13,30 +15,31 @@ import com.pengrad.telegrambot.model.Update;
  * @since 25-12-2025
  * @version 0.0.1
  */
+
 public class MyTelegramBot {
     private final TelegramBot bot;
 
-    public MyTelegramBot() {
-        this.bot = new TelegramBot("8588196509:AAF2phFKo4tf8ZJziZtsgSo3d8qzJD6S8WU");
+    public MyTelegramBot(TelegramBot bot) {
+        this.bot = bot;
     }
 
+    @PostConstruct
     public void start() {
         bot.setUpdatesListener(updates -> {
             for (Update update : updates) {
-                // Проверяем, есть ли в обновлении текстовое сообщение
                 if (update.message() != null && update.message().text() != null) {
                     long chatId = update.message().chat().id();
                     String messageText = update.message().text();
-
-                    System.out.println("Получено сообщение: " + messageText + " от чата ID: " + chatId);
-
-                    // 3. Отправка ответа пользователю
                     bot.execute(new SendMessage(chatId, "Вы сказали: " + messageText));
                 }
             }
-            // Подтверждаем получение всех обновлений
             return UpdatesListener.CONFIRMED_UPDATES_ALL;
         });
+    }
+
+    @PreDestroy
+    public void stop() {
+        bot.removeGetUpdatesListener();
     }
 }
 
