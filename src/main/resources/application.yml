@@ -55,6 +55,7 @@ management:
 telegram:
   bot:
     token: ${TELEGRAM_BOT_TOKEN}
+    admin-chat-id: ${TELEGRAM_ADMIN_CHAT_ID}
 
 server:
   port: ${SERVER_PORT:8093}
