@@ -21,6 +21,7 @@ import reactor.core.scheduler.Schedulers;
  * @since 04.06.2026
  * @version 0.0.1
  */
+
 @Component
 @ConditionalOnProperty(name = "kafka.enabled", havingValue = "true")
 public class CardTransactionEventConsumer {

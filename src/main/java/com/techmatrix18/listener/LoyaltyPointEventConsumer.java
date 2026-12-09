@@ -22,6 +22,7 @@ import java.time.LocalDateTime;
  * @version 0.0.1
  * @since 04.06.2026
  */
+
 @Component
 public class LoyaltyPointEventConsumer {
 

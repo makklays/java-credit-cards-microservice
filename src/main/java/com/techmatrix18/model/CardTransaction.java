@@ -17,6 +17,7 @@ import java.util.Objects;
  * @version 0.0.1
  * @since 25.12.2025
  */
+
 @Table("card_transactions")
 public class CardTransaction {
 

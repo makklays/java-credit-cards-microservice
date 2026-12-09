@@ -17,6 +17,7 @@ import java.math.BigDecimal;
  * @version 0.0.2
  * @since 02.06.2026
  */
+
 @Service
 public class CreditCardQueryService {
     private final CreditCardCqrsReadRepository cqrsReadRepo;

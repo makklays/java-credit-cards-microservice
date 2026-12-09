@@ -8,6 +8,7 @@ package com.techmatrix18.enums;
  * @version 0.0.1
  * @since 25.12.2025
  */
+
 public enum OperationType {
     DEPOSIT,
     PAYMENT,

@@ -16,6 +16,7 @@ import java.util.Objects;
  * @version 0.0.1
  * @since 01.06.2026
  */
+
 @Table("credit_cards_idempotency")
 public class CreditCardIdempotency implements Persistable<String> {
 

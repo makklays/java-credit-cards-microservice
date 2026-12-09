@@ -24,6 +24,7 @@ import java.util.UUID;
  * @version 0.0.1
  * @since 04.06.2026
  */
+
 @Service
 public class LoyaltyPointCommandService {
 

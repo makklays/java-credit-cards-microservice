@@ -18,6 +18,7 @@ import java.time.LocalDateTime;
  * @version 0.0.1
  * @since 25.12.2025
  */
+
 @Table(name = "credit_cards")
 public class CreditCard {
 

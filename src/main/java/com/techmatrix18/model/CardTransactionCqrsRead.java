@@ -15,6 +15,7 @@ import java.time.LocalDateTime;
  * @since 04.06.2026
  * @version 0.0.1
  */
+
 @Table("card_transactions_cqrs_read")
 public class CardTransactionCqrsRead {
 

@@ -30,6 +30,7 @@ import java.util.Set;
  * @since 25.12.2025
  * @version 0.0.1
  */
+
 @Repository
 public interface LoyaltyPointRepository extends ReactiveCrudRepository<LoyaltyPoint, Long> {
 

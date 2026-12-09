@@ -18,6 +18,7 @@ import java.math.BigDecimal;
  * @version 0.0.1
  * @since 02.06.2026
  */
+
 @Repository
 public interface CreditCardCqrsReadRepository extends ReactiveCrudRepository<CreditCardCqrsRead, Long> {
 

@@ -15,6 +15,7 @@ import reactor.core.publisher.Mono;
  * @version 0.0.1
  * @since 05.01.2026
  */
+
 @Service
 public class CardTransactionService {
 

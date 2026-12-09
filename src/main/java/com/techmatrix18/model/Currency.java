@@ -1,6 +1,5 @@
 package com.techmatrix18.model;
 
-import org.springframework.data.annotation.Id;
 import org.springframework.data.relational.core.mapping.Column;
 import org.springframework.data.relational.core.mapping.Table;
 
@@ -18,6 +17,7 @@ import java.time.LocalDateTime;
  * @version 0.0.1
  * @since 25.12.2025
  */
+
 @Table(name = "currencies")
 public class Currency {
 

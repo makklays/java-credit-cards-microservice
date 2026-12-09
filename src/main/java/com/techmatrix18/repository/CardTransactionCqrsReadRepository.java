@@ -15,6 +15,7 @@ import reactor.core.publisher.Flux;
  * @since 04.06.2026
  * @version 0.0.1
  */
+
 @Repository
 public interface CardTransactionCqrsReadRepository extends ReactiveCrudRepository<CardTransactionCqrsRead, Long> {
 

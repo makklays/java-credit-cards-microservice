@@ -31,6 +31,7 @@ import java.math.BigDecimal;
  * @version 0.0.1
  * @since 25.12.2025
  */
+
 @Repository
 public interface CreditCardRepository extends ReactiveCrudRepository<CreditCard, Long> {
 

@@ -21,6 +21,7 @@ import java.time.LocalDateTime;
  * @version 0.0.1
  * @since 25.12.2025
  */
+
 @Table("loyalty_points")
 public class LoyaltyPoint {
     @Id

@@ -14,6 +14,7 @@ import java.time.LocalDateTime;
  * @since 03.06.2026
  * @version 0.0.1
  */
+
 @Table("loyalty_points_idempotency")
 public class LoyaltyPointIdempotency {
 

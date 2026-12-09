@@ -19,6 +19,7 @@ import java.util.Objects;
  * @version 0.0.1
  * @since 01.06.2026
  */
+
 @Table("credit_cards_cqrs_read")
 public class CreditCardCqrsRead implements Persistable<Long> {
 

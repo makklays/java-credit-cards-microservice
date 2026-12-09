@@ -1,6 +1,5 @@
 package com.techmatrix18;
 
-import com.techmatrix18.bot.MyTelegramBot;
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
 import org.springframework.scheduling.annotation.EnableScheduling;

@@ -12,6 +12,7 @@ import org.springframework.stereotype.Repository;
  * @version 0.0.1
  * @since 02.06.2026
  */
+
 @Repository
 public interface CreditCardIdempotencyRepository extends ReactiveCrudRepository<CreditCardIdempotency, String> {
     // Базовых методов save() и existsById() из ReactiveCrudRepository нам будет полностью достаточно

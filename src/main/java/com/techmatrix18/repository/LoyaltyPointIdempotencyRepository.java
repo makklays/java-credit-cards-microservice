@@ -12,6 +12,7 @@ import org.springframework.stereotype.Repository;
  * @since 03.06.2026
  * @version 0.0.1
  */
+
 @Repository
 public interface LoyaltyPointIdempotencyRepository extends ReactiveCrudRepository<LoyaltyPointIdempotency, String> {
     //

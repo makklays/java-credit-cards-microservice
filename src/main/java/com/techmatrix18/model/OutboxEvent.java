@@ -14,6 +14,7 @@ import java.util.UUID;
  * @since 03.06.2026
  * @version 0.0.2
  */
+
 public class OutboxEvent {
 
     @Id
