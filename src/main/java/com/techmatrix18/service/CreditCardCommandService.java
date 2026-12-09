@@ -52,7 +52,7 @@ public class CreditCardCommandService {
     /**
      * Создание новой карты с логикой Идемпотентности и Outbox
      */
-    public Mono<CreditCard> createCard(String idempotencyKey, CreditCard card) {
+    public Mono<CreditCard> createCard(String idempotencyKey, String correlationId, CreditCard card) {
         // 1. Проверяем и блокируем ключ идемпотентности на входе
         return checkAndLock(idempotencyKey)
             .then(Mono.defer(() -> {
@@ -69,7 +69,7 @@ public class CreditCardCommandService {
                 // 2. Сохраняем карту в основную таблицу
                 return creditCardRepo.save(card)
                     // 3. Пишем событие в Outbox
-                    .flatMap(savedCard -> saveOutboxEvent("CardCreated", savedCard)
+                    .flatMap(savedCard -> saveOutboxEvent("CardCreated", savedCard, correlationId)
                         // 4. Закрываем ключ идемпотентности как COMPLETED
                         .then(confirmIdempotency(idempotencyKey))
                         .thenReturn(savedCard));
@@ -82,7 +82,7 @@ public class CreditCardCommandService {
     /**
      * Пакетное сохранение карт через поток (Flux) с логикой Outbox
      */
-    public Flux<CreditCard> saveAll(Mono<CreditCard> creditCardMono) {
+    public Flux<CreditCard> saveAll(String correlationId, Mono<CreditCard> creditCardMono) {
         return creditCardMono
             .flatMap(card -> {
                 if (card.getCreatedAt() == null) {
@@ -91,7 +91,7 @@ public class CreditCardCommandService {
                 card.setUpdatedAt(LocalDateTime.now());
 
                 return creditCardRepo.save(card)
-                    .flatMap(savedCard -> saveOutboxEvent("CardCreated", savedCard));
+                    .flatMap(savedCard -> saveOutboxEvent("CardCreated", savedCard, correlationId));
             })
             .flux()
             .as(txOperator::transactional);
@@ -100,7 +100,7 @@ public class CreditCardCommandService {
     /**
      * Пополнение баланса карты (С Idempotency и Outbox-событием BalanceUpdated)
      */
-    public Mono<CreditCard> addMoney(String idempotencyKey, Long creditCardId, BigDecimal amount) {
+    public Mono<CreditCard> addMoney(String idempotencyKey, String correlationId, Long creditCardId, BigDecimal amount) {
         return checkAndLock(idempotencyKey)
             .then(creditCardRepo.findById(creditCardId))
             .switchIfEmpty(Mono.error(new ResponseStatusException(HttpStatus.NOT_FOUND, "Card not found")))
@@ -113,7 +113,7 @@ public class CreditCardCommandService {
 
                 // Сохраняем карту, пишем в аутбокс "BalanceUpdated", закрываем ключ
                 return creditCardRepo.save(card)
-                    .flatMap(savedCard -> saveOutboxEvent("BalanceUpdated", savedCard)
+                    .flatMap(savedCard -> saveOutboxEvent("BalanceUpdated", savedCard, correlationId)
                         .then(confirmIdempotency(idempotencyKey))
                         .thenReturn(savedCard));
             })
@@ -123,7 +123,7 @@ public class CreditCardCommandService {
     /**
      * Списание средств с карты (С Idempotency и Outbox-событием MoneyCharged)
      */
-    public Mono<CreditCard> chargeMoney(String idempotencyKey, Long creditCardId, BigDecimal amount) {
+    public Mono<CreditCard> chargeMoney(String idempotencyKey, String correlationId, Long creditCardId, BigDecimal amount) {
         return checkAndLock(idempotencyKey)
             .then(creditCardRepo.findById(creditCardId))
             .switchIfEmpty(Mono.error(new ResponseStatusException(HttpStatus.NOT_FOUND, "Card not found")))
@@ -142,7 +142,7 @@ public class CreditCardCommandService {
 
                 // Сохраняем карту, пишем в аутбокс "MoneyCharged", закрываем ключ
                 return creditCardRepo.save(card)
-                    .flatMap(savedCard -> saveOutboxEvent("MoneyCharged", savedCard)
+                    .flatMap(savedCard -> saveOutboxEvent("MoneyCharged", savedCard, correlationId)
                         .then(confirmIdempotency(idempotencyKey))
                         .thenReturn(savedCard));
             })
@@ -152,7 +152,7 @@ public class CreditCardCommandService {
     /**
      * Вспомогательный переиспользуемый метод создания записи в Outbox в рамках текущей транзакции
      */
-    private Mono<CreditCard> saveOutboxEvent(String eventType, CreditCard card) {
+    private Mono<CreditCard> saveOutboxEvent(String eventType, CreditCard card, String correlationId) {
         try {
             String payloadJson = objectMapper.writeValueAsString(card);
 
@@ -164,6 +164,7 @@ public class CreditCardCommandService {
             outboxEvent.setPayload(payloadJson);
             outboxEvent.setCreatedAt(LocalDateTime.now());
             outboxEvent.setProcessed(false);
+            outboxEvent.setCorrelationId(correlationId);
 
             return outboxRepo.save(outboxEvent).thenReturn(card);
         } catch (Exception e) {
@@ -209,11 +210,12 @@ public class CreditCardCommandService {
      * Перевод денег между двумя кредитными картами (С Idempotency и Outbox)
      *
      * @param idempotencyKey Уникальный UUID токен запроса от клиента
+     * @param correlationId  Уникальный UUID токен запроса для трассировки в логах
      * @param fromCardId     ID карты, с которой списываем деньги
      * @param toCardId       ID карты, на которую зачисляем деньги
      * @param amount         Сумма перевода
      */
-    public Mono<Void> transferMoney(String idempotencyKey, Long fromCardId, Long toCardId, BigDecimal amount) {
+    public Mono<Void> transferMoney(String idempotencyKey, String correlationId, Long fromCardId, Long toCardId, BigDecimal amount) {
         // Базовые валидации аргументов
         if (fromCardId.equals(toCardId)) {
             return Mono.error(new IllegalArgumentException("Cannot transfer money to the same card"));
@@ -248,10 +250,10 @@ public class CreditCardCommandService {
                         // 4. Сохраняем всё в БД в рамках ОДНОЙ неделимой транзакции:
                         // Сначала обновляем первую карту -> пишем её событие в Outbox
                         return creditCardRepo.save(fromCard)
-                            .flatMap(savedFrom -> saveOutboxEvent("MoneyCharged", savedFrom))
+                            .flatMap(savedFrom -> saveOutboxEvent("MoneyCharged", savedFrom, correlationId))
                             // Затем обновляем вторую карту -> пишем её событие в Outbox
                             .then(creditCardRepo.save(toCard))
-                            .flatMap(savedTo -> saveOutboxEvent("BalanceUpdated", savedTo))
+                            .flatMap(savedTo -> saveOutboxEvent("BalanceUpdated", savedTo, correlationId))
                             // Закрываем ключ идемпотентности (меняем статус на COMPLETED)
                             .then(confirmIdempotency(idempotencyKey));
                     });

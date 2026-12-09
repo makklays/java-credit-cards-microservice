@@ -11,6 +11,7 @@ import org.springframework.web.server.ResponseStatusException;
 import reactor.core.publisher.Mono;
 
 import java.time.LocalDateTime;
+import java.util.UUID;
 
 /**
  * REST-контроллер для управления бонусными баллами лояльности.
@@ -25,6 +26,7 @@ import java.time.LocalDateTime;
 @RequestMapping(path = "/api/v1/loyalty", produces = "application/json")
 @CrossOrigin(origins = "*")
 public class LoyaltyPointController {
+
     private final LoyaltyPointCommandService loyaltyCommandService;
     private final LoyaltyPointQueryService loyaltyQueryService;
 
@@ -59,6 +61,7 @@ public class LoyaltyPointController {
     @ResponseStatus(HttpStatus.OK)
     public Mono<LoyaltyPoint> earnPoints(
             @RequestHeader("X-Idempotency-Key") String idempotencyKey,
+            @RequestHeader(value = "X-Correlation-ID") String correlationId,
             @RequestParam("credit-card") Long creditCardId,
             @RequestParam("points") Long points,
             @RequestParam(value = "expiration-date", required = false)
@@ -67,7 +70,10 @@ public class LoyaltyPointController {
         if (points == null || points <= 0) {
             return Mono.error(new ResponseStatusException(HttpStatus.BAD_REQUEST, "Points to earn must be positive"));
         }
-        return loyaltyCommandService.earnPoints(idempotencyKey, creditCardId, points, expirationDate);
+
+        String traceId = (correlationId != null || !correlationId.isBlank()) ? correlationId : UUID.randomUUID().toString();
+
+        return loyaltyCommandService.earnPoints(idempotencyKey, traceId, creditCardId, points, expirationDate);
     }
 
     /**
@@ -77,13 +83,17 @@ public class LoyaltyPointController {
     @ResponseStatus(HttpStatus.OK)
     public Mono<LoyaltyPoint> spendPoints(
             @RequestHeader("X-Idempotency-Key") String idempotencyKey,
+            @RequestHeader(value = "X-Correlation-ID") String correlationId,
             @RequestParam("credit-card") Long creditCardId,
             @RequestParam("points") Long points
     ) {
         if (points == null || points <= 0) {
             return Mono.error(new ResponseStatusException(HttpStatus.BAD_REQUEST, "Points to spend must be positive"));
         }
-        return loyaltyCommandService.spendPoints(idempotencyKey, creditCardId, points);
+
+        String traceId = (correlationId != null || !correlationId.isBlank()) ? correlationId : UUID.randomUUID().toString();
+
+        return loyaltyCommandService.spendPoints(idempotencyKey, traceId, creditCardId, points);
     }
 }
 

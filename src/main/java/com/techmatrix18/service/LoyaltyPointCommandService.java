@@ -50,7 +50,7 @@ public class LoyaltyPointCommandService {
     /**
      * Начисление баллов лояльности (С Идемпотентностью и Outbox)
      */
-    public Mono<LoyaltyPoint> earnPoints(String idempotencyKey, Long creditCardId, Long pointsToEarn, LocalDateTime expirationDate) {
+    public Mono<LoyaltyPoint> earnPoints(String idempotencyKey, String correlationId, Long creditCardId, Long pointsToEarn, LocalDateTime expirationDate) {
         if (pointsToEarn <= 0) {
             return Mono.error(new IllegalArgumentException("Points to earn must be positive"));
         }
@@ -70,7 +70,7 @@ public class LoyaltyPointCommandService {
                 // 2. Сохраняем Write-модель в БД
                 return loyaltyRepo.save(loyaltyPoint)
                     // 3. Записываем событие в ОБЩИЙ outbox
-                    .flatMap(savedPoints -> saveOutboxEvent("PointsEarned", savedPoints)
+                    .flatMap(savedPoints -> saveOutboxEvent("PointsEarned", savedPoints, correlationId)
                         // 4. Закрываем ключ идемпотентности как COMPLETED
                         .then(confirmIdempotency(idempotencyKey))
                         .thenReturn(savedPoints));
@@ -81,7 +81,7 @@ public class LoyaltyPointCommandService {
     /**
      * Списание баллов лояльности (С Идемпотентностью и Outbox)
      */
-    public Mono<LoyaltyPoint> spendPoints(String idempotencyKey, Long creditCardId, Long pointsToSpend) {
+    public Mono<LoyaltyPoint> spendPoints(String idempotencyKey, String correlationId, Long creditCardId, Long pointsToSpend) {
         if (pointsToSpend <= 0) {
             return Mono.error(new IllegalArgumentException("Points to spend must be positive"));
         }
@@ -99,7 +99,7 @@ public class LoyaltyPointCommandService {
                 loyaltyPoint.setLastUpdated(LocalDateTime.now());
 
                 return loyaltyRepo.save(loyaltyPoint)
-                    .flatMap(savedPoints -> saveOutboxEvent("PointsSpent", savedPoints)
+                    .flatMap(savedPoints -> saveOutboxEvent("PointsSpent", savedPoints, correlationId)
                         .then(confirmIdempotency(idempotencyKey))
                         .thenReturn(savedPoints));
             })
@@ -109,18 +109,19 @@ public class LoyaltyPointCommandService {
     /**
      * Вспомогательный переиспользуемый метод создания записи в ОБЩЕМ Outbox
      */
-    private Mono<LoyaltyPoint> saveOutboxEvent(String eventType, LoyaltyPoint loyaltyPoint) {
+    private Mono<LoyaltyPoint> saveOutboxEvent(String eventType, LoyaltyPoint loyaltyPoint, String correlationId) {
         try {
             String payloadJson = objectMapper.writeValueAsString(loyaltyPoint);
 
             OutboxEvent outboxEvent = new OutboxEvent();
-            outboxEvent.setId(UUID.randomUUID());
+            //outboxEvent.setId(UUID.randomUUID());
             outboxEvent.setAggregateType("LoyaltyPoints"); // Указываем новый тип сущности!
             outboxEvent.setAggregateId(String.valueOf(loyaltyPoint.getCreditCardId()));
             outboxEvent.setEventType(eventType);
             outboxEvent.setPayload(payloadJson);
             outboxEvent.setCreatedAt(LocalDateTime.now());
             outboxEvent.setProcessed(false);
+            outboxEvent.setCorrelationId(correlationId); // Добавляем correlationId для отслеживания
 
             return outboxRepo.save(outboxEvent).thenReturn(loyaltyPoint);
         } catch (Exception e) {

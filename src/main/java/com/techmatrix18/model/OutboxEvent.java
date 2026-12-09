@@ -1,7 +1,10 @@
 package com.techmatrix18.model;
 
 import org.springframework.data.annotation.Id;
+import org.springframework.data.domain.Persistable;
 import org.springframework.data.relational.core.mapping.Column;
+import org.springframework.data.relational.core.mapping.Table;
+import org.springframework.data.annotation.Transient;
 
 import java.time.LocalDateTime;
 import java.util.UUID;
@@ -15,7 +18,8 @@ import java.util.UUID;
  * @version 0.0.2
  */
 
-public class OutboxEvent {
+@Table("outbox_events")
+public class OutboxEvent implements Persistable<UUID> {
 
     @Id
     private UUID id;
@@ -25,6 +29,9 @@ public class OutboxEvent {
 
     @Column("aggregate_id")
     private String aggregateId;
+
+    @Column("correlation_id")
+    private String correlationId;
 
     @Column("event_type")
     private String eventType;
@@ -40,6 +47,9 @@ public class OutboxEvent {
 
     @Column("processed_at")
     private LocalDateTime processedAt;
+
+    @Transient
+    private boolean isNew = true;
 
     // --- Getters and Setters ---
 
@@ -73,6 +83,15 @@ public class OutboxEvent {
     public LocalDateTime getProcessedAt() { return processedAt; }
 
     public void setProcessedAt(LocalDateTime processedAt) { this.processedAt = processedAt; }
+
+    public String getCorrelationId() { return correlationId; }
+
+    public void setCorrelationId(String correlationId) { this.correlationId = correlationId; }
+
+    @Override
+    public boolean isNew() { return this.isNew || id == null; }
+
+    public void setAsNotNew() { this.isNew = false; }
 
     // --- Equals, HashCode, and ToString ---
 

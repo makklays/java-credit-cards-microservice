@@ -10,6 +10,7 @@ import org.springframework.web.bind.annotation.*;
 import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
 import java.math.BigDecimal;
+import java.util.UUID;
 
 /**
  * REST controller for CreditCard endpoints with CQRS and Idempotency.
@@ -24,6 +25,7 @@ import java.math.BigDecimal;
 @RequestMapping(path = "/api/v1/credit-cards", produces = "application/json")
 @CrossOrigin(origins = "*")
 public class CreditCardController {
+
     private final CreditCardCommandService creditCardCommandService;
     private final CreditCardQueryService creditCardQueryService;
     private final TelegramService telegramService;
@@ -82,10 +84,13 @@ public class CreditCardController {
     @ResponseStatus(HttpStatus.CREATED)
     public Mono<CreditCard> postCreditCard(
             @RequestHeader("X-Idempotency-Key") String idempotencyKey,
+            @RequestHeader(value = "X-Correlation-ID") String correlationId,
             @RequestBody CreditCard creditCard
     ) {
+        String traceId = (correlationId != null || !correlationId.isBlank()) ? correlationId : UUID.randomUUID().toString();
+
         // Передаем ключ идемпотентности, чтобы защитить систему от создания дубликатов карт
-        return creditCardCommandService.createCard(idempotencyKey, creditCard);
+        return creditCardCommandService.createCard(idempotencyKey, traceId, creditCard);
     }
 
     /**
@@ -101,13 +106,17 @@ public class CreditCardController {
     @ResponseStatus(HttpStatus.OK) // Для успешной обработки существующей операции OK подходит лучше всего
     public Mono<CreditCard> postAddMoney(
             @RequestHeader("X-Idempotency-Key") String idempotencyKey,
+            @RequestHeader(value = "X-Correlation-ID") String correlationId,
             @RequestParam("credit-card") Long creditCardId,
             @RequestParam("amount") BigDecimal amount
     ) {
         if (amount == null || amount.signum() <= 0) {
             return Mono.error(new IllegalArgumentException("Amount must be positive"));
         }
-        return creditCardCommandService.addMoney(idempotencyKey, creditCardId, amount);
+
+        String traceId = (correlationId != null || !correlationId.isBlank()) ? correlationId : UUID.randomUUID().toString();
+
+        return creditCardCommandService.addMoney(idempotencyKey, traceId, creditCardId, amount);
     }
 
     /**
@@ -123,13 +132,17 @@ public class CreditCardController {
     @ResponseStatus(HttpStatus.OK)
     public Mono<CreditCard> postChargeMoney(
             @RequestHeader("X-Idempotency-Key") String idempotencyKey,
+            @RequestHeader(value = "X-Correlation-ID") String correlationId,
             @RequestParam("credit-card") Long creditCardId,
             @RequestParam("amount") BigDecimal amount
     ) {
         if (amount == null || amount.signum() <= 0) {
             return Mono.error(new IllegalArgumentException("Amount must be positive"));
         }
-        return creditCardCommandService.chargeMoney(idempotencyKey, creditCardId, amount);
+
+        String traceId = (correlationId != null || !correlationId.isBlank()) ? correlationId : UUID.randomUUID().toString();
+
+        return creditCardCommandService.chargeMoney(idempotencyKey, traceId, creditCardId, amount);
     }
 
     /**
@@ -146,6 +159,7 @@ public class CreditCardController {
     @ResponseStatus(HttpStatus.NO_CONTENT) // Изменено на 244 No Content, так как команда ничего не возвращает
     public Mono<Void> postTransferMoney(
             @RequestHeader("X-Idempotency-Key") String idempotencyKey,
+            @RequestHeader(value = "X-Correlation-ID") String correlationId,
             @RequestParam("from-credit-card") Long fromCreditCardId,
             @RequestParam("to-credit-card") Long toCreditCardId,
             @RequestParam("amount") BigDecimal amount
@@ -153,7 +167,10 @@ public class CreditCardController {
         if (amount == null || amount.signum() <= 0) {
             return Mono.error(new IllegalArgumentException("Amount must be positive"));
         }
-        return creditCardCommandService.transferMoney(idempotencyKey, fromCreditCardId, toCreditCardId, amount);
+
+        String traceId = (correlationId != null || !correlationId.isBlank()) ? correlationId : UUID.randomUUID().toString();
+
+        return creditCardCommandService.transferMoney(idempotencyKey, traceId, fromCreditCardId, toCreditCardId, amount);
     }
 }
 

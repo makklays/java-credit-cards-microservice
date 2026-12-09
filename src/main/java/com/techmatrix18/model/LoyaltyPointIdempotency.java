@@ -2,6 +2,7 @@ package com.techmatrix18.model;
 
 import org.springframework.data.annotation.Id;
 import org.springframework.data.annotation.Transient;
+import org.springframework.data.domain.Persistable;
 import org.springframework.data.relational.core.mapping.Column;
 import org.springframework.data.relational.core.mapping.Table;
 import java.time.LocalDateTime;
@@ -16,7 +17,7 @@ import java.time.LocalDateTime;
  */
 
 @Table("loyalty_points_idempotency")
-public class LoyaltyPointIdempotency {
+public class LoyaltyPointIdempotency implements Persistable<String> {
 
     @Id
     @Column("idempotency_key")
@@ -49,6 +50,10 @@ public class LoyaltyPointIdempotency {
     public LocalDateTime getCreatedAt() { return createdAt; }
     public void setCreatedAt(LocalDateTime createdAt) { this.createdAt = createdAt; }
 
+    @Override
+    public String getId() { return this.idempotencyKey; }
+
+    @Override
     public boolean isNew() { return isNew; }
     public void setNew(boolean isNew) { this.isNew = isNew; }
 

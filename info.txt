@@ -10,6 +10,15 @@ kubectl delete pods -l app=credit-card-service
 kubectl get pods -l app=credit-card-service
 
 -----------------
+
+# Если сервис внутри кластера слушает порт 8093:
+kubectl port-forward svc/credit-card-service 8093:8093
+
+# (Если внутри кластера сервис слушает порт 8080, то пробрасывайте так):
+# kubectl port-forward svc/credit-card-service 8093:8080
+
+-----------------
+
 Отдельно поднимается докер контейнер с PostgreSQL базой данных.
 Запускается Docker container c PostgreSQL 12 (localhost:5432)
 Создается база данных ms_credit_cards с пользователем admin (пароль: admin)
