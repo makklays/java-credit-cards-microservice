@@ -6,6 +6,7 @@ import com.pengrad.telegrambot.UpdatesListener;
 import com.pengrad.telegrambot.model.Update;
 import jakarta.annotation.PostConstruct;
 import jakarta.annotation.PreDestroy;
+import org.springframework.stereotype.Component;
 
 /**
  * Simple Telegram bot example that sends a message.
@@ -16,6 +17,7 @@ import jakarta.annotation.PreDestroy;
  * @version 0.0.1
  */
 
+@Component
 public class MyTelegramBot {
     private final TelegramBot bot;
 
@@ -30,7 +32,15 @@ public class MyTelegramBot {
                 if (update.message() != null && update.message().text() != null) {
                     long chatId = update.message().chat().id();
                     String messageText = update.message().text();
-                    bot.execute(new SendMessage(chatId, "Вы сказали: " + messageText));
+
+                    if ("/start".equals(messageText)) {
+                        bot.execute(new SendMessage(
+                                chatId,
+                                "Привет! Бот микросервиса кредитных карт активен.\nВаш chat_id: " + chatId
+                        ));
+                    } else {
+                        bot.execute(new SendMessage(chatId, "Вы сказали: " + messageText));
+                    }
                 }
             }
             return UpdatesListener.CONFIRMED_UPDATES_ALL;

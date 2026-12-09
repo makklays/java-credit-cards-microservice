@@ -52,6 +52,11 @@ spec:
                 secretKeyRef:
                   name: telegram-secret
                   key: TELEGRAM_BOT_TOKEN
+            - name: TELEGRAM_ADMIN_CHAT_ID
+              valueFrom:
+                secretKeyRef:
+                  name: telegram-secret
+                  key: TELEGRAM_ADMIN_CHAT_ID
           resources:
             requests:
               memory: "384Mi"
