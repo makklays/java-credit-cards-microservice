@@ -61,7 +61,7 @@ public class LoyaltyPointController {
     @ResponseStatus(HttpStatus.OK)
     public Mono<LoyaltyPoint> earnPoints(
             @RequestHeader("X-Idempotency-Key") String idempotencyKey,
-            @RequestHeader(value = "X-Correlation-ID") String correlationId,
+            @RequestHeader(value = "X-Correlation-ID", required = false) String correlationId,
             @RequestParam("credit-card") Long creditCardId,
             @RequestParam("points") Long points,
             @RequestParam(value = "expiration-date", required = false)
@@ -71,7 +71,7 @@ public class LoyaltyPointController {
             return Mono.error(new ResponseStatusException(HttpStatus.BAD_REQUEST, "Points to earn must be positive"));
         }
 
-        String traceId = (correlationId != null || !correlationId.isBlank()) ? correlationId : UUID.randomUUID().toString();
+        String traceId = (correlationId != null && !correlationId.isBlank()) ? correlationId : UUID.randomUUID().toString();
 
         return loyaltyCommandService.earnPoints(idempotencyKey, traceId, creditCardId, points, expirationDate);
     }
@@ -83,7 +83,7 @@ public class LoyaltyPointController {
     @ResponseStatus(HttpStatus.OK)
     public Mono<LoyaltyPoint> spendPoints(
             @RequestHeader("X-Idempotency-Key") String idempotencyKey,
-            @RequestHeader(value = "X-Correlation-ID") String correlationId,
+            @RequestHeader(value = "X-Correlation-ID", required = false) String correlationId,
             @RequestParam("credit-card") Long creditCardId,
             @RequestParam("points") Long points
     ) {
@@ -91,7 +91,7 @@ public class LoyaltyPointController {
             return Mono.error(new ResponseStatusException(HttpStatus.BAD_REQUEST, "Points to spend must be positive"));
         }
 
-        String traceId = (correlationId != null || !correlationId.isBlank()) ? correlationId : UUID.randomUUID().toString();
+        String traceId = (correlationId != null && !correlationId.isBlank()) ? correlationId : UUID.randomUUID().toString();
 
         return loyaltyCommandService.spendPoints(idempotencyKey, traceId, creditCardId, points);
     }

@@ -24,7 +24,7 @@ import java.util.Objects;
 public class CreditCardCqrsRead implements Persistable<Long> {
 
     @Id
-    @Column("credit_card_id")
+    @Column("card_id")
     private Long cardId;
 
     @Column("user_id")
@@ -42,6 +42,7 @@ public class CreditCardCqrsRead implements Persistable<Long> {
     @Column("currency_code")
     private String currencyCode;
 
+    @Column("status")
     private CreditCardStatus status = CreditCardStatus.EXPIRED;
 
     @Column("type")

@@ -77,7 +77,7 @@ public class CreditCardCommandServiceTest {
         when(idempotencyRepo.findById(key)).thenReturn(Mono.just(new CreditCardIdempotency()));
 
         // When
-        Mono<CreditCard> result = commandService.createCard(key, sampleCard);
+        Mono<CreditCard> result = commandService.createCard(key, "test-corr-id", sampleCard);
 
         // Then
         StepVerifier.create(result)
@@ -98,7 +98,7 @@ public class CreditCardCommandServiceTest {
         when(idempotencyRepo.existsById(key)).thenReturn(Mono.just(true));
 
         // When
-        Mono<CreditCard> result = commandService.createCard(key, sampleCard);
+        Mono<CreditCard> result = commandService.createCard(key, "test-corr-id", sampleCard);
 
         // Then
         StepVerifier.create(result)
@@ -118,7 +118,7 @@ public class CreditCardCommandServiceTest {
         when(creditCardRepo.findById(1L)).thenReturn(Mono.just(sampleCard));
 
         // When: Передаем отрицательную сумму (-50)
-        Mono<CreditCard> result = commandService.addMoney(key, 1L, BigDecimal.valueOf(-50));
+        Mono<CreditCard> result = commandService.addMoney(key, "test-corr-id", 1L, BigDecimal.valueOf(-50));
 
         // Then
         StepVerifier.create(result)

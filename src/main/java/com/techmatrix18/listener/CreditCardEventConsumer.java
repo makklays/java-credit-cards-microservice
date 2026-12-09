@@ -5,6 +5,7 @@ import com.techmatrix18.model.CreditCard;
 import com.techmatrix18.model.CreditCardCqrsRead;
 import com.techmatrix18.repository.CreditCardCqrsReadRepository;
 import org.apache.kafka.clients.consumer.ConsumerRecord;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.boot.context.event.ApplicationReadyEvent;
 import org.springframework.context.event.EventListener;
 import org.springframework.kafka.core.reactive.ReactiveKafkaConsumerTemplate;
@@ -26,13 +27,15 @@ import java.time.LocalDateTime;
 @Component
 public class CreditCardEventConsumer {
 
+    @Qualifier("creditCardConsumerTemplate")
     private final ReactiveKafkaConsumerTemplate<String, String> kafkaConsumerTemplate;
     private final CreditCardCqrsReadRepository cqrsReadRepo;
     private final ObjectMapper objectMapper;
 
-    public CreditCardEventConsumer(ReactiveKafkaConsumerTemplate<String, String> kafkaConsumerTemplate,
-                                   CreditCardCqrsReadRepository cqrsReadRepo,
-                                   ObjectMapper objectMapper) {
+    public CreditCardEventConsumer(
+            @Qualifier("creditCardConsumerTemplate") ReactiveKafkaConsumerTemplate<String, String> kafkaConsumerTemplate,
+            CreditCardCqrsReadRepository cqrsReadRepo,
+            ObjectMapper objectMapper) {
         this.kafkaConsumerTemplate = kafkaConsumerTemplate;
         this.cqrsReadRepo = cqrsReadRepo;
         this.objectMapper = objectMapper;
@@ -65,9 +68,25 @@ public class CreditCardEventConsumer {
      * Обработка одного сообщения из Kafka
      */
     private Mono<Void> processRecord(ConsumerRecord<String, String> record) {
+        String correlationId = extractHeader(record, "X-Correlation-ID");
+        String eventType = extractHeader(record, "X-Event-Type");
+
         return Mono.fromCallable(() -> objectMapper.readValue(record.value(), CreditCard.class))
-            .flatMap(this::updateCqrsReadView)
-            .then(); // Сбрасываем результат CreditCardCqrsRead, превращая в Mono<Void>
+                .doOnNext(card -> System.out.printf("[corrId=%s] Received Kafka event '%s' for cardId=%d%n",
+                        correlationId, eventType, card.getId()))
+                .flatMap(this::updateCqrsReadView)
+                .doOnSuccess(saved -> System.out.printf("[corrId=%s] CQRS read table updated for cardId=%d%n",
+                        correlationId, saved.getCardId()))
+                .then();
+    }
+
+    /**
+     * Внутренний метод.
+     * Извлечение значения заголовка из сообщения Kafka
+     */
+    private String extractHeader(ConsumerRecord<String, String> record, String key) {
+        var header = record.headers().lastHeader(key);
+        return header != null ? new String(header.value(), java.nio.charset.StandardCharsets.UTF_8) : "none";
     }
 
     /**
@@ -100,6 +119,10 @@ public class CreditCardEventConsumer {
             });
     }
 
+    /**
+     * Внутренний метод.
+     * Маскировка номера карты для хранения в CQRS Read-витрине.
+     */
     private String maskCardNumber(String cardNumber) {
         if (cardNumber == null || cardNumber.length() < 4) return "****";
         return "**** **** **** " + cardNumber.substring(cardNumber.length() - 4);

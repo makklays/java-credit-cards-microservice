@@ -3,9 +3,11 @@ package com.techmatrix18.service;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.techmatrix18.model.CreditCard;
 import com.techmatrix18.model.CreditCardIdempotency;
+import com.techmatrix18.model.IdempotencyKeys;
 import com.techmatrix18.model.OutboxEvent;
 import com.techmatrix18.repository.CreditCardIdempotencyRepository;
 import com.techmatrix18.repository.CreditCardRepository;
+import com.techmatrix18.repository.IdempotencyKeysRepository;
 import com.techmatrix18.repository.OutboxEventRepository;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -15,7 +17,11 @@ import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
 
 import java.math.BigDecimal;
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
 import java.time.LocalDateTime;
+import java.time.OffsetDateTime;
+import java.util.HexFormat;
 import java.util.UUID;
 
 /**
@@ -31,14 +37,14 @@ import java.util.UUID;
 public class CreditCardCommandService {
 
     private final CreditCardRepository creditCardRepo;
-    private final CreditCardIdempotencyRepository idempotencyRepo;
+    private final IdempotencyKeysRepository idempotencyRepo;
     private final OutboxEventRepository outboxRepo;
     private final ObjectMapper objectMapper;
     private final TransactionalOperator txOperator;
 
     // Внедряем все репозитории, включая Outbox и ObjectMapper для сериализации
     public CreditCardCommandService(CreditCardRepository creditCardRepo,
-                                    CreditCardIdempotencyRepository idempotencyRepo,
+                                    IdempotencyKeysRepository idempotencyRepo,
                                     OutboxEventRepository outboxRepo,
                                     ObjectMapper objectMapper,
                                     TransactionalOperator txOperator) {
@@ -54,7 +60,7 @@ public class CreditCardCommandService {
      */
     public Mono<CreditCard> createCard(String idempotencyKey, String correlationId, CreditCard card) {
         // 1. Проверяем и блокируем ключ идемпотентности на входе
-        return checkAndLock(idempotencyKey)
+        return checkAndLock(idempotencyKey, "POST /api/v1/credit-cards", calculateSha256(card))
             .then(Mono.defer(() -> {
                 card.setCreatedAt(LocalDateTime.now());
                 card.setUpdatedAt(LocalDateTime.now());
@@ -101,7 +107,7 @@ public class CreditCardCommandService {
      * Пополнение баланса карты (С Idempotency и Outbox-событием BalanceUpdated)
      */
     public Mono<CreditCard> addMoney(String idempotencyKey, String correlationId, Long creditCardId, BigDecimal amount) {
-        return checkAndLock(idempotencyKey)
+        return checkAndLock(idempotencyKey, "POST /api/v1/credit-cards/deposit-money", calculateSha256(creditCardId + ":" + amount))
             .then(creditCardRepo.findById(creditCardId))
             .switchIfEmpty(Mono.error(new ResponseStatusException(HttpStatus.NOT_FOUND, "Card not found")))
             .flatMap(card -> {
@@ -124,7 +130,7 @@ public class CreditCardCommandService {
      * Списание средств с карты (С Idempotency и Outbox-событием MoneyCharged)
      */
     public Mono<CreditCard> chargeMoney(String idempotencyKey, String correlationId, Long creditCardId, BigDecimal amount) {
-        return checkAndLock(idempotencyKey)
+        return checkAndLock(idempotencyKey, "POST /api/v1/credit-cards/withdrawal-money", calculateSha256(creditCardId + ":" + amount))
             .then(creditCardRepo.findById(creditCardId))
             .switchIfEmpty(Mono.error(new ResponseStatusException(HttpStatus.NOT_FOUND, "Card not found")))
             .flatMap(card -> {
@@ -175,22 +181,26 @@ public class CreditCardCommandService {
     /**
      * Проверка и блокировка ключа идемпотентности
      */
-    private Mono<Boolean> checkAndLock(String idempotencyKey) {
+    private Mono<Boolean> checkAndLock(String idempotencyKey, String requestPath, String payloadHash) {
         if (idempotencyKey == null || idempotencyKey.isBlank()) {
             return Mono.just(true);
         }
         return idempotencyRepo.existsById(idempotencyKey)
-            .flatMap(exists -> {
-                if (exists) {
-                    return Mono.error(new ResponseStatusException(HttpStatus.CONFLICT, "Duplicate request detected"));
-                }
-                CreditCardIdempotency record = new CreditCardIdempotency();
-                record.setIdempotencyKey(idempotencyKey);
-                record.setStatus("PROCESSING");
-                record.setCreatedAt(LocalDateTime.now());
-                record.setNew(true);
-                return idempotencyRepo.save(record).thenReturn(true);
-            });
+                .flatMap(exists -> {
+                    if (exists) {
+                        return Mono.error(new ResponseStatusException(HttpStatus.CONFLICT, "Duplicate request detected"));
+                    }
+                    IdempotencyKeys record = new IdempotencyKeys();
+                    record.setIdempotencyKey(idempotencyKey);
+                    record.setRequestPath(requestPath);
+                    record.setRequestPayloadHash(payloadHash != null ? payloadHash : "EMPTY");
+                    record.setStatus("PROCESSING");
+                    record.setCreatedAt(OffsetDateTime.now());
+                    record.setExpiresAt(OffsetDateTime.now().plusHours(24));
+                    record.setNew(true); // Строго INSERT
+
+                    return idempotencyRepo.save(record).thenReturn(true);
+                });
     }
 
     /**
@@ -225,7 +235,7 @@ public class CreditCardCommandService {
         }
 
         // 1. Проверяем и блокируем ключ идемпотентности на входе
-        return checkAndLock(idempotencyKey)
+        return checkAndLock(idempotencyKey, "POST /api/v1/credit-cards/transfer-money", calculateSha256(fromCardId + ":" + toCardId + ":" + amount))
             // 2. Ищем карту списания (Source Card)
             .then(creditCardRepo.findById(fromCardId))
             .switchIfEmpty(Mono.error(new ResponseStatusException(HttpStatus.NOT_FOUND, "Source card not found")))
@@ -262,6 +272,20 @@ public class CreditCardCommandService {
             // вся цепочка откатится, и балансы карт не рассинхронизируются.
             .as(txOperator::transactional)
             .then(); // Возвращаем Mono<Void> в знак успешного окончания
+    }
+
+    /**
+     * Вычисление SHA-256 хэша от JSON-представления объекта
+     */
+    private String calculateSha256(Object payload) {
+        try {
+            String json = objectMapper.writeValueAsString(payload);
+            MessageDigest digest = MessageDigest.getInstance("SHA-256");
+            byte[] hash = digest.digest(json.getBytes(StandardCharsets.UTF_8));
+            return HexFormat.of().formatHex(hash);
+        } catch (Exception e) {
+            return "HASH_ERROR";
+        }
     }
 }
 

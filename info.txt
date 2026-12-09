@@ -3,6 +3,8 @@
 # docker run --env-file .env -p 8081:8081 credit-card-service
 -----------------
 
+# 1. Собираем свежий JAR из ваших новых .java файлов
+mvn clean package -DskipTests
 eval $(minikube docker-env)
 docker build -t makklays/credit-card-service:latest .
 kubectl apply -f k8s/

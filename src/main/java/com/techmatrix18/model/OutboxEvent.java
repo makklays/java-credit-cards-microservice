@@ -104,6 +104,7 @@ public class OutboxEvent implements Persistable<UUID> {
         return (getId() != null ? getId().equals(that.getId()) : that.getId() == null) &&
             (getAggregateType() != null ? getAggregateType().equals(that.getAggregateType()) : that.getAggregateType() == null) &&
             (getAggregateId() != null ? getAggregateId().equals(that.getAggregateId()) : that.getAggregateId() == null) &&
+            (getCorrelationId() != null ? getCorrelationId().equals(that.getCorrelationId()) : that.getCorrelationId() == null) &&
             (getEventType() != null ? getEventType().equals(that.getEventType()) : that.getEventType() == null) &&
             (getPayload() != null ? getPayload().equals(that.getPayload()) : that.getPayload() == null) &&
             (getCreatedAt() != null ? getCreatedAt().equals(that.getCreatedAt()) : that.getCreatedAt() == null) &&
@@ -117,6 +118,7 @@ public class OutboxEvent implements Persistable<UUID> {
         result = 31 * result + (id != null ? id.hashCode() : 0);
         result = 31 * result + (aggregateType != null ? aggregateType.hashCode() : 0);
         result = 31 * result + (aggregateId != null ? aggregateId.hashCode() : 0);
+        result = 31 * result + (correlationId != null ? correlationId.hashCode() : 0);
         result = 31 * result + (eventType != null ? eventType.hashCode() : 0);
         result = 31 * result + (payload != null ? payload.hashCode() : 0);
         result = 31 * result + (createdAt != null ? createdAt.hashCode() : 0);
@@ -131,6 +133,7 @@ public class OutboxEvent implements Persistable<UUID> {
             "id=" + id +
             ", aggregateType='" + aggregateType + '\'' +
             ", aggregateId='" + aggregateId + '\'' +
+            ", correlationId='" + correlationId + '\'' +
             ", eventType='" + eventType + '\'' +
             ", payload='" + payload + '\'' +
             ", createdAt=" + createdAt +
